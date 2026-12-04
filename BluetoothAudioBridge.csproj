@@ -7,7 +7,8 @@
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>1.0.1</Version>
+    <Version>1.0.2</Version>
+    <ApplicationIcon>app.ico</ApplicationIcon>
     <Product>Bluetooth Audio Bridge</Product>
     <Description>Use your PC as a Bluetooth speaker (A2DP sink) for any phone.</Description>
   </PropertyGroup>
@@ -17,5 +18,6 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
+    <Resource Include="app.ico" />
   </ItemGroup>
 </Project>

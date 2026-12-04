@@ -10,7 +10,7 @@ public sealed class Tray : IDisposable
 {
     readonly Window _win;
     readonly Forms.NotifyIcon _icon;
-    bool _quit, _tipShown;
+    bool _quit;
 
     public Tray(Window win)
     {
@@ -44,28 +44,12 @@ public sealed class Tray : IDisposable
     {
         if (_quit) return;
         e.Cancel = true;
-        _win.Hide();
-        if (_tipShown) return;
-        _tipShown = true;
-        _icon.ShowBalloonTip(3000, "Still running", "Bluetooth Audio Bridge keeps your phone connected from the notification area.", Forms.ToolTipIcon.Info);
+        _win.Hide(); // silent: no balloon, the tray icon is the only trace
     }
 
-    static Drawing.Icon MakeIcon()
-    {
-        var c = SystemParameters.WindowGlassColor;
-        using var bmp = new Drawing.Bitmap(32, 32);
-        using (var g = Drawing.Graphics.FromImage(bmp))
-        {
-            g.SmoothingMode = Drawing.Drawing2D.SmoothingMode.AntiAlias;
-            g.TextRenderingHint = Drawing.Text.TextRenderingHint.AntiAlias;
-            using var fill = new Drawing.SolidBrush(Drawing.Color.FromArgb(c.R, c.G, c.B));
-            g.FillEllipse(fill, 1, 1, 30, 30);
-            using var f = new Drawing.Font("Segoe UI", 18, Drawing.FontStyle.Bold, Drawing.GraphicsUnit.Pixel);
-            using var sf = new Drawing.StringFormat { Alignment = Drawing.StringAlignment.Center, LineAlignment = Drawing.StringAlignment.Center };
-            g.DrawString("B", f, Drawing.Brushes.White, new Drawing.RectangleF(0, 0, 32, 32), sf);
-        }
-        return Drawing.Icon.FromHandle(bmp.GetHicon());
-    }
+    // The app icon (app.ico, embedded), picked at the size the tray needs.
+    static Drawing.Icon MakeIcon() =>
+        new(Application.GetResourceStream(new Uri("app.ico", UriKind.Relative)).Stream, Forms.SystemInformation.SmallIconSize);
 
     public void Dispose() { _icon.Visible = false; _icon.Dispose(); }
 }

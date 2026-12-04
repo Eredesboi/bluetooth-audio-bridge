@@ -17,6 +17,11 @@ public partial class App : Application
         ApplyTheme();
         // Follow the Windows light/dark setting and accent color live.
         SystemEvents.UserPreferenceChanged += (_, _) => Dispatcher.Invoke(ApplyTheme);
+
+        // Started by Windows at login (--minimized): never show the window, only the tray icon appears.
+        var window = new MainWindow();
+        MainWindow = window;
+        if (!e.Args.Contains("--minimized")) window.Show();
     }
 
     void ApplyTheme()

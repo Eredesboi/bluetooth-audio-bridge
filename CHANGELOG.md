@@ -3,6 +3,16 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/), versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.0.2] - 2026-12-04
+
+### Fixed
+- Memory and handle leak: the audio level meter leaked about 90 system handles per second, which could end with the phone still connected but no sound. The meter now releases everything and runs off the UI thread.
+- Blank, frozen window when started by Windows at login: with "Start with Windows" the window is no longer created visible, only the tray icon appears.
+- Removed the "Still running" notification when the window is closed.
+
+### Added
+- App logo (executable, window and tray icon).
+
 ## [1.0.1] - 2026-11-23
 
 ### Changed

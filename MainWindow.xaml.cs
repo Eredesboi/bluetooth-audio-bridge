@@ -12,6 +12,8 @@ public partial class MainWindow : Window
     readonly Settings _settings = Settings.Load();
     readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(50) };
     readonly Tray _tray;
+    readonly CancellationTokenSource _stop = new();
+    volatile float _peak;   // written by the meter thread, read by the UI timer
     double _level;
     bool _autoDone;
 
@@ -19,18 +21,28 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         _tray = new Tray(this);
-        if (Environment.GetCommandLineArgs().Contains("--minimized")) Loaded += (_, _) => Hide(); // start in the tray
         Startup.IsChecked = Settings.StartsWithWindows;
         _bridge.Status += s => Dispatcher.Invoke(() => SetStatus(s));
         _timer.Tick += (_, _) =>
         {
             // sqrt = readable at low volume, decay = smooth fall
-            _level = Math.Max(Math.Sqrt(_meter.Read()), _level * 0.9);
+            _level = Math.Max(Math.Sqrt(_peak), _level * 0.9);
             Level.Value = _level;
         };
         _timer.Start();
-        Loaded += async (_, _) => await RefreshAsync();
-        Closed += (_, _) => { _bridge.Dispose(); _meter.Dispose(); _tray.Dispose(); };
+
+        // The meter talks to the Windows audio service, which can be slow or busy (e.g. right after login):
+        // keep it off the UI thread so the window never freezes.
+        _ = Task.Run(async () =>
+        {
+            try { while (!_stop.IsCancellationRequested) { _peak = _meter.Read(); await Task.Delay(60, _stop.Token); } }
+            catch (OperationCanceledException) { }
+            finally { _meter.Dispose(); }
+        });
+
+        // Not on Loaded: with --minimized the window is never shown.
+        Dispatcher.BeginInvoke(async () => await RefreshAsync(), DispatcherPriority.Background);
+        Closed += (_, _) => { _stop.Cancel(); _bridge.Dispose(); _tray.Dispose(); };
     }
 
     void SetStatus(string text)

@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.png" alt="Bluetooth Audio Bridge logo" width="96"></p>
+
 # Bluetooth Audio Bridge
 
 [![Release](https://img.shields.io/github/v/release/Eredesboi/bluetooth-audio-bridge)](https://github.com/Eredesboi/bluetooth-audio-bridge/releases/latest)

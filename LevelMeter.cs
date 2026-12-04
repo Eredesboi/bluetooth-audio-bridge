@@ -6,18 +6,50 @@ namespace BluetoothAudioBridge;
 /// <summary>
 /// Peak level (0..1) of the phone's stream. Windows plays it from the audio service (svchost),
 /// not from this app, so that is the session we read. Read-only: nothing is captured or changed.
+/// The session list is rebuilt every few seconds and released each time (COM objects are never left
+/// behind); between rebuilds only the cheap peak read runs. Call from a background thread: COM calls
+/// can block while the audio service starts.
 /// </summary>
 public sealed class LevelMeter : IDisposable
 {
-    readonly MMDeviceEnumerator _enum = new();
+    const int RebuildSeconds = 3;
+
     readonly Dictionary<uint, bool> _isService = new(); // pid -> is a svchost process
+    List<AudioSessionControl> _sessions = new();
+    DateTime _nextRebuild = DateTime.MinValue;
 
     bool IsService(uint pid)
     {
         if (pid == 0) return false;
         if (_isService.TryGetValue(pid, out var v)) return v;
-        try { v = Process.GetProcessById((int)pid).ProcessName == "svchost"; } catch { v = false; }
+        try { using var p = Process.GetProcessById((int)pid); v = p.ProcessName == "svchost"; } catch { v = false; }
         return _isService[pid] = v;
+    }
+
+    void Rebuild()
+    {
+        Release();
+        var found = new List<AudioSessionControl>();
+        using var en = new MMDeviceEnumerator();
+        foreach (var dev in en.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active))
+        {
+            using (dev)
+            {
+                var sessions = dev.AudioSessionManager.Sessions;
+                for (int i = 0; i < sessions.Count; i++)
+                {
+                    var s = sessions[i];
+                    if (IsService(s.GetProcessID)) found.Add(s); else s.Dispose();
+                }
+            }
+        }
+        _sessions = found;
+    }
+
+    void Release()
+    {
+        foreach (var s in _sessions) s.Dispose();
+        _sessions = new();
     }
 
     public float Read()
@@ -25,19 +57,12 @@ public sealed class LevelMeter : IDisposable
         float peak = 0;
         try
         {
-            foreach (var dev in _enum.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active))
-            {
-                var sessions = dev.AudioSessionManager.Sessions;
-                for (int i = 0; i < sessions.Count; i++)
-                {
-                    var s = sessions[i];
-                    if (IsService(s.GetProcessID)) peak = Math.Max(peak, s.AudioMeterInformation.MasterPeakValue);
-                }
-            }
+            if (DateTime.UtcNow >= _nextRebuild) { Rebuild(); _nextRebuild = DateTime.UtcNow.AddSeconds(RebuildSeconds); }
+            foreach (var s in _sessions) peak = Math.Max(peak, s.AudioMeterInformation.MasterPeakValue);
         }
-        catch { /* device came or went; next tick retries */ }
+        catch { _nextRebuild = DateTime.MinValue; } // device came or went: rebuild on the next read
         return peak;
     }
 
-    public void Dispose() => _enum.Dispose();
+    public void Dispose() => Release();
 }
