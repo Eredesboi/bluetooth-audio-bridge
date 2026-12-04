@@ -3,6 +3,14 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/), versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.0.4] - 2026-12-04
+
+### Fixed
+- Remaining slow handle leak in the audio level meter (the audio session list is now refreshed once a minute instead of every 3 seconds).
+
+### Added
+- "Reconnect" entry in the tray menu: drops and re-creates the phone connection if the sound stops while the app still says connected.
+
 ## [1.0.3] - 2026-12-04
 
 ### Fixed

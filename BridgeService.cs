@@ -38,6 +38,12 @@ public sealed class BridgeService : IDisposable
         _ = Loop(++_generation);
     }
 
+    // Drops and re-creates the connection (a stream that went stale, e.g. after a long pause on the phone).
+    public void Reconnect()
+    {
+        if (_wantedId != null) Connect(_wantedId);
+    }
+
     public void Disconnect()
     {
         _wantedId = null;

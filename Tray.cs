@@ -12,11 +12,12 @@ public sealed class Tray : IDisposable
     readonly Forms.NotifyIcon _icon;
     bool _quit;
 
-    public Tray(Window win)
+    public Tray(Window win, Action reconnect)
     {
         _win = win;
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add("Open", null, (_, _) => Show());
+        menu.Items.Add("Reconnect", null, (_, _) => reconnect());
         menu.Items.Add("Quit", null, (_, _) => Quit());
         _icon = new Forms.NotifyIcon { Icon = MakeIcon(), Text = "Bluetooth Audio Bridge", ContextMenuStrip = menu, Visible = true };
         _icon.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) Show(); };

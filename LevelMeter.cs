@@ -12,7 +12,8 @@ namespace BluetoothAudioBridge;
 /// </summary>
 public sealed class LevelMeter : IDisposable
 {
-    const int RebuildSeconds = 3;
+    const int RebuildSeconds = 60;   // each rebuild leaks a few handles inside the audio COM layer: keep them rare
+    const int RetrySeconds = 3;      // nothing to read yet: look again soon
 
     readonly Dictionary<uint, bool> _isService = new(); // pid -> is a svchost process
     List<AudioSessionControl> _sessions = new();
@@ -35,12 +36,14 @@ public sealed class LevelMeter : IDisposable
         {
             using (dev)
             {
-                var sessions = dev.AudioSessionManager.Sessions;
+                var mgr = dev.AudioSessionManager;
+                var sessions = mgr.Sessions;
                 for (int i = 0; i < sessions.Count; i++)
                 {
                     var s = sessions[i];
                     if (IsService(s.GetProcessID)) found.Add(s); else s.Dispose();
                 }
+                mgr.Dispose();
             }
         }
         _sessions = found;
@@ -57,7 +60,11 @@ public sealed class LevelMeter : IDisposable
         float peak = 0;
         try
         {
-            if (DateTime.UtcNow >= _nextRebuild) { Rebuild(); _nextRebuild = DateTime.UtcNow.AddSeconds(RebuildSeconds); }
+            if (DateTime.UtcNow >= _nextRebuild)
+            {
+                Rebuild();
+                _nextRebuild = DateTime.UtcNow.AddSeconds(_sessions.Count > 0 ? RebuildSeconds : RetrySeconds);
+            }
             foreach (var s in _sessions) peak = Math.Max(peak, s.AudioMeterInformation.MasterPeakValue);
         }
         catch { _nextRebuild = DateTime.MinValue; } // device came or went: rebuild on the next read

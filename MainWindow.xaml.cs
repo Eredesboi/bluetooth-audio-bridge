@@ -20,7 +20,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        _tray = new Tray(this);
+        _tray = new Tray(this, () => Dispatcher.Invoke(_bridge.Reconnect));
         Startup.IsChecked = Settings.StartsWithWindows;
         _bridge.Status += s => Dispatcher.Invoke(() => SetStatus(s));
         _timer.Tick += (_, _) =>
