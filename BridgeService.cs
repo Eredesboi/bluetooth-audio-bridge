@@ -39,9 +39,17 @@ public sealed class BridgeService : IDisposable
     }
 
     // Drops and re-creates the connection (a stream that went stale, e.g. after a long pause on the phone).
-    public void Reconnect()
+    // Windows needs a few seconds fully disconnected: an instant re-create keeps the stale stream.
+    public async void Reconnect()
     {
-        if (_wantedId != null) Connect(_wantedId);
+        var id = _wantedId;
+        if (id == null) return;
+        _generation++;
+        CloseConn();
+        Report("Reconnecting…");
+        var gen = _generation;
+        await Task.Delay(5000);
+        if (gen == _generation && _wantedId == id) Connect(id);
     }
 
     public void Disconnect()

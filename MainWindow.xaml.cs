@@ -35,7 +35,23 @@ public partial class MainWindow : Window
         // keep it off the UI thread so the window never freezes.
         _ = Task.Run(async () =>
         {
-            try { while (!_stop.IsCancellationRequested) { _peak = _meter.Read(); await Task.Delay(60, _stop.Token); } }
+            try
+            {
+                var quietSince = DateTime.UtcNow;
+                while (!_stop.IsCancellationRequested)
+                {
+                    _peak = _meter.Read();
+                    if (_peak > 0.001f) quietSince = DateTime.UtcNow;
+                    // A phone paused for a while leaves a stale stream (connected, but no sound after resume):
+                    // recycle the connection once per long silence so it is fresh when playback restarts.
+                    else if (DateTime.UtcNow - quietSince > TimeSpan.FromMinutes(3))
+                    {
+                        quietSince = DateTime.UtcNow;
+                        if (_bridge.IsWanted) _ = Dispatcher.BeginInvoke(_bridge.Reconnect);
+                    }
+                    await Task.Delay(60, _stop.Token);
+                }
+            }
             catch (OperationCanceledException) { }
             finally { _meter.Dispose(); }
         });

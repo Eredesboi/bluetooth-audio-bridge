@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/), versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.0.5] - 2026-12-04
+
+### Fixed
+- No sound after the phone was paused for a while (still shown as connected): "Reconnect" now disconnects for 5 seconds before reconnecting, which is what Windows needs to drop the stale stream, and the app does it automatically after 3 minutes of silence.
+
 ## [1.0.4] - 2026-12-04
 
 ### Fixed
