@@ -45,6 +45,8 @@ public partial class MainWindow : Window
         Closed += (_, _) => { _stop.Cancel(); _bridge.Dispose(); _tray.Dispose(); };
     }
 
+    public void ShowFromTray() => _tray.Show();
+
     void SetStatus(string text)
     {
         StatusText.Text = text;

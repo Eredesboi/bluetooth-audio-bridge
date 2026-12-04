@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/), versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.0.3] - 2026-12-04
+
+### Fixed
+- Clicking the app in the taskbar or Start menu while it is hidden in the tray now shows its window (a second launch used to exit silently).
+
 ## [1.0.2] - 2026-12-04
 
 ### Fixed
